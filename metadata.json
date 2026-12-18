@@ -1,0 +1,6 @@
+{
+  "name": "Ashenvale: Outpost Seven",
+  "description": "Atmospheric 3D third-person alpine action-exploration PC game with dynamic weather, living NPCs, procedural PBR graphics, and Windows x64 build automation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

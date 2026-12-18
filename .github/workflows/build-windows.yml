@@ -1,0 +1,67 @@
+name: Build Windows x64 Game
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build-windows-x64:
+    runs-on: windows-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: TypeScript Verification
+        run: npm run lint
+
+      - name: Compile Game Assets & Production Bundle
+        env:
+          ELECTRON_BUILD: 'true'
+        run: npm run build
+
+      - name: Validate Build Output
+        run: node scripts/validate-build.mjs
+
+      - name: Install Windows Desktop Packager
+        run: npm install --no-save electron@35.1.5 electron-builder@26.0.12
+
+      - name: Compile Windows x64 Playable Release
+        run: npx electron-builder --win --x64 --config electron-builder.yml
+
+      - name: Package Launch Guide & Verify Outputs
+        shell: pwsh
+        run: |
+          if (!(Test-Path "release")) { throw "Release directory missing" }
+          $zips = Get-ChildItem -Path "release" -Filter "*.zip"
+          $exes = Get-ChildItem -Path "release" -Filter "*.exe"
+          if ($zips.Count -eq 0 -or $exes.Count -eq 0) {
+            throw "Expected Windows x64 ZIP and EXE artifacts were not produced."
+          }
+          Copy-Item "README.md" "release/README.txt"
+          Get-ChildItem -Path "release"
+
+      - name: Upload Windows x64 Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ashenvale-Outpost-Seven-Windows-x64
+          path: |
+            release/*.zip
+            release/*.exe
+            release/README.txt
+          retention-days: 30

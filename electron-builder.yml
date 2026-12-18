@@ -1,0 +1,24 @@
+appId: com.ashenvale.outpostseven
+productName: Ashenvale Outpost Seven
+copyright: Copyright © 2026 Ashenvale Studio
+directories:
+  output: release
+  buildResources: electron
+files:
+  - dist/**/*
+  - electron/**/*
+  - package.json
+extraMetadata:
+  main: electron/main.cjs
+win:
+  target:
+    - target: zip
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+  artifactName: Ashenvale-Outpost-Seven-Win64-${version}-${arch}.${ext}
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true

@@ -1,0 +1,61 @@
+name: Release Windows x64 Package
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows-x64:
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: TypeScript Verification
+        run: npm run lint
+
+      - name: Build Game Bundle
+        env:
+          ELECTRON_BUILD: 'true'
+        run: npm run build
+
+      - name: Validate Build
+        run: node scripts/validate-build.mjs
+
+      - name: Install Windows Desktop Packager
+        run: npm install --no-save electron@35.1.5 electron-builder@26.0.12
+
+      - name: Package Windows x64 Release
+        run: npx electron-builder --win --x64 --config electron-builder.yml
+
+      - name: Generate SHA256 Checksums
+        shell: pwsh
+        run: |
+          Set-Location release
+          Get-FileHash *.zip, *.exe -Algorithm SHA256 | Format-Table -AutoSize | Out-String | Set-Content SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/*.zip
+            release/*.exe
+            release/SHA256SUMS.txt
+          generate_release_notes: true
